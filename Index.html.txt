@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Bierbuch — Käufe & Anschreiben</title>
+<style>
+  :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+  body{margin:0;background:#f6f7f9;color:#111}
+  header{background:#1f2937;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:18px;margin:0}
+  .container{padding:12px;max-width:1000px;margin:0 auto}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:12px}
+  .card{background:#fff;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:12px}
+  label{display:block;font-size:13px;margin-top:8px}
+  input,select,button{width:100%;padding:8px;margin-top:6px;border:1px solid #d1d5db;border-radius:6px;background:#fff}
+  .row{display:flex;gap:8px}
+  .row > *{flex:1}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:8px;border-bottom:1px solid #eee;font-size:14px;text-align:left}
+  th{background:#fafafa;font-weight:600}
+  .btn{cursor:pointer;border:0;padding:8px 10px;border-radius:6px}
+  .btn-primary{background:#0b84ff;color:#fff}
+  .btn-danger{background:#ef4444;color:#fff}
+  .muted{color:#6b7280;font-size:13px}
+  .small{font-size:13px}
+  .actions{display:flex;gap:6px}
+  .inline{display:inline-block;width:auto}
+  .badge{display:inline-block;padding:6px 8px;border-radius:999px;background:#e6eefc;color:#064e9a;font-weight:600;font-size:13px}
+  .paid{color:green;font-weight:700}
+  .owed{color:#b91c1c;font-weight:700}
+  footer{padding:12px;text-align:center;color:#6b7280;font-size:13px}
+  @media (max-width:900px){.grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<header>
+  <div style="width:44px;height:44px;border-radius:10px;background:#f97316;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff">B</div>
+  <h1>Bierbuch — Käufe & Anschreiben</h1>
+</header>
+
+<div class="container">
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h3>Neues Bier anlegen</h3>
+        <label for="beerName">Name</label>
+        <input id="beerName" placeholder="z. B. Pils vom Fass (0.33l)" />
+        <label for="bottlesPerCase">Flaschen pro Kasten</label>
+        <input id="bottlesPerCase" type="number" min="1" value="20" />
+        <label for="unitVolume">Flaschengröße (l) — optional</label>
+        <input id="unitVolume" placeholder="0.33" />
+        <label for="defaultPricePerCase">Standardpreis pro Kiste (€) — optional</label>
+        <input id="defaultPricePerCase" placeholder="z. B. 20" />
+        <button id="addBeer" class="btn btn-primary" style="margin-top:10px">Bier hinzufügen</button>
+
+        <hr />
+
+        <h3>Personen (Anschreiben)</h3>
+        <label for="personName">Name</label>
+        <input id="personName" placeholder="z. B. Max" />
+        <button id="addPerson" class="btn" style="margin-top:8px">Person hinzufügen</button>
+
+        <hr />
+
+        <h3>Kauf erfassen</h3>
+        <label for="purchaseBeer">Bier</label>
+        <select id="purchaseBeer"></select>
+
+        <div class="row">
+          <div>
+            <label for="purchaseCases">Anzahl Kisten</label>
+            <input id="purchaseCases" type="number" min="0" value="1" />
+          </div>
+          <div>
+            <label for="purchasePrice">Preis pro Kiste (€)</label>
+            <input id="purchasePrice" type="number" min="0" step="0.01" placeholder="z. B. 25.50" />
+          </div>
+        </div>
+
+        <label for="purchaseDate">Datum</label>
+        <input id="purchaseDate" type="date" />
+
+        <label for="chargeTo">Anschreiben an (optional)</label>
+        <select id="chargeTo"><option value="">(keiner)</option></select>
+
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="recordPurchase" class="btn btn-primary" style="flex:1">Kauf speichern</button>
+          <button id="clearInputs" class="btn" style="flex:1">Zurücksetzen</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h3>Auflistung der Käufe</h3>
+        <table id="purchasesTable" aria-live="polite">
+          <thead><tr><th>Datum</th><th>Bier</th><th>Kisten</th><th>Preis</th><th>für</th><th>Summe</th><th>Bez.</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h3>Export / Backup</h3>
+        <div class="row">
+          <button id="exportCSV" class="btn">Export CSV</button>
+          <button id="exportJSON" class="btn">Backup JSON</button>
+        </div>
+        <label style="margin-top:8px">Import Backup (JSON)</label>
+        <input id="importFile" type="file" accept=".json" />
+        <div style="margin-top:8px">
+          <button id="resetAll" class="btn btn-danger">Alles löschen (localStorage)</button>
+        </div>
+        <p class="muted small" style="margin-top:8px">Daten werden nur lokal gespeichert. Exportiere regelmäßig Backups.</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h3>Übersichten</h3>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div><span class="badge" id="totalPurchases">0€</span><div class="muted small">Gesamt ausgegeben</div></div>
+          <div><span class="badge" id="totalCases">0</span><div class="muted small">Kisten gesamt</div></div>
+        </div>
+
+        <hr />
+        <h4>Saldo pro Person</h4>
+        <table id="personTable"><thead><tr><th>Name</th><th>Offen</th><th>Gezahlt</th><th>Aktionen</th></tr></thead><tbody></tbody></table>
+        <hr />
+        <h4>Statistik pro Bier</h4>
+        <table id="beerTable"><thead><tr><th>Bier</th><th>Kisten</th><th>Gesamt (€)</th></tr></thead><tbody></tbody></table>
+
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <h3>Kurzanleitung</h3>
+        <ol class="small">
+          <li>Lege zuerst Biere an (Name, Flaschen/Kiste, Standardpreis).</li>
+          <li>Lege Personen an (an die angeschrieben wird).</li>
+          <li>Erfasse Käufe — wähle Bier, Anzahl Kisten, Preis. Optional Person auswählen.</li>
+          <li>In der Käufe-Liste kannst du Markieren "bezahlt" / wieder "offen".</li>
+          <li>Exportiere CSV / Backup JSON regelmäßig.</li>
+        </ol>
+        <p class="muted small">Wenn du möchtest, kann ich die App erweitern: Nutzerverwaltung, Passwortschutz, Cloud-Sync, Rechnung pro Person, Druckbares Kassenbuch.</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>Made with ❤️ — offline & privat</footer>
+</div>
+
+<script>
+/* Simple localStorage model */
+const STORAGE_KEY = 'bierbuch_data_v1';
+
+let state = {
+  beers: [],
+  persons: [],
+  purchases: []
+};
+
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){ try{ state = JSON.parse(raw); }catch(e){ console.error('load failed',e); } }
+  // ensure arrays exist
+  state.beers = state.beers || [];
+  state.persons = state.persons || [];
+  state.purchases = state.purchases || [];
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); updateUI(); }
+
+function uid(prefix='id'){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+
+/* DOM refs */
+const purchaseBeer = document.getElementById('purchaseBeer');
+const chargeTo = document.getElementById('chargeTo');
+const purchasesTableBody = document.querySelector('#purchasesTable tbody');
+const personTable = document.querySelector('#personTable tbody');
+const beerTable = document.querySelector('#beerTable tbody');
+const totalPurchasesEl = document.getElementById('totalPurchases');
+const totalCasesEl = document.getElementById('totalCases');
+
+function populateSelects(){
+  // beers
+  purchaseBeer.innerHTML = '';
+  const optEmpty = document.createElement('option'); optEmpty.value=''; optEmpty.textContent='(bitte wählen)';
+  purchaseBeer.appendChild(optEmpty);
+  state.beers.forEach(b=>{
+    const o = document.createElement('option'); o.value=b.id; o.textContent = b.name + (b.defaultPricePerCase ? ` — ${b.defaultPricePerCase}€/Kiste` : '');
+    purchaseBeer.appendChild(o);
+  });
+  // persons
+  chargeTo.innerHTML = '<option value="">(keiner)</option>';
+  state.persons.forEach(p=>{
+    const o = document.createElement('option'); o.value=p.id; o.textContent = p.name;
+    chargeTo.appendChild(o);
+  });
+}
+
+function formatMoney(n){ return Number(n || 0).toFixed(2) + ' €'; }
+
+function updateUI(){
+  populateSelects();
+
+  // purchases table
+  purchasesTableBody.innerHTML = '';
+  let totalSum = 0;
+  let totalCases = 0;
+  state.purchases.slice().reverse().forEach(p=>{
+    const tr = document.createElement('tr');
+    const date = new Date(p.date || Date.now()).toLocaleDateString();
+    const beer = state.beers.find(b=>b.id===p.beerId) || {name:'-'}
+    const person = state.persons.find(x=>x.id===p.personId);
+    const sum = (Number(p.cases||0) * Number(p.pricePerCase||0)) || 0;
+    totalSum += sum;
+    totalCases += Number(p.cases||0);
+
+    tr.innerHTML = `
+      <td>${date}</td>
+      <td>${escapeHtml(beer.name)}</td>
+      <td>${p.cases}</td>
+      <td>${formatMoney(p.pricePerCase)}</td>
+      <td>${person ? escapeHtml(person.name) : ''}</td>
+      <td>${formatMoney(sum)}</td>
+      <td>${p.paid ? '<span class="paid">bezahlt</span>' : '<span class="owed">offen</span>'}</td>
+      <td class="actions"></td>
+    `;
+    const actionsTd = tr.querySelector('td.actions');
+    const btnToggle = document.createElement('button'); btnToggle.className='btn small inline'; btnToggle.textContent = p.paid ? 'Auf offen' : 'Als bezahlt';
+    btnToggle.onclick = ()=>{ p.paid = !p.paid; saveState(); };
+    const btnDel = document.createElement('button'); btnDel.className='btn small inline'; btnDel.textContent='Löschen';
+    btnDel.onclick = ()=>{ if(confirm('Eintrag löschen?')){ state.purchases = state.purchases.filter(x=>x.id!==p.id); saveState(); } };
+    actionsTd.appendChild(btnToggle); actionsTd.appendChild(btnDel);
+    purchasesTableBody.appendChild(tr);
+  });
+
+  totalPurchasesEl.textContent = formatMoney(totalSum);
+  totalCasesEl.textContent = totalCases;
+
+  // person table: sums
+  personTable.innerHTML = '';
+  state.persons.forEach(person=>{
+    const owed = state.purchases.filter(x=>x.personId===person.id && !x.paid).reduce((s,x)=>s + Number(x.cases||0)*Number(x.pricePerCase||0),0);
+    const paid = state.purchases.filter(x=>x.personId===person.id && x.paid).reduce((s,x)=>s + Number(x.cases||0)*Number(x.pricePerCase||0),0);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(person.name)}</td><td class="owed">${formatMoney(owed)}</td><td class="paid">${formatMoney(paid)}</td><td></td>`;
+    const td = tr.querySelector('td:last-child');
+    const btnSettle = document.createElement('button'); btnSettle.className='btn small'; btnSettle.textContent='Als bezahlt markieren';
+    btnSettle.onclick = ()=>{
+      if(confirm(`Alle offenen Käufe für ${person.name} als bezahlt markieren?`)){
+        state.purchases.forEach(p=>{ if(p.personId===person.id) p.paid = true; });
+        saveState();
+      }
+    };
+    const btnDel = document.createElement('button'); btnDel.className='btn small'; btnDel.textContent='Löschen';
+    btnDel.onclick = ()=>{
+      if(confirm(`Person ${person.name} löschen? (Die zugeordneten Käufe bleiben erhalten)`)){
+        state.persons = state.persons.filter(x=>x.id!==person.id);
+        saveState();
+      }
+    };
+    td.appendChild(btnSettle); td.appendChild(btnDel);
+    personTable.appendChild(tr);
+  });
+
+  // beer table
+  beerTable.innerHTML = '';
+  state.beers.forEach(b=>{
+    const kisten = state.purchases.filter(p=>p.beerId===b.id).reduce((s,p)=>s+Number(p.cases||0),0);
+    const sum = state.purchases.filter(p=>p.beerId===b.id).reduce((s,p)=>s + Number(p.cases||0)*Number(p.pricePerCase||0),0);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${escapeHtml(b.name)}</td><td>${kisten}</td><td>${formatMoney(sum)}</td>`;
+    beerTable.appendChild(tr);
+  });
+}
+
+/* Helper escape */
+function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+/* UI actions */
+document.getElementById('addBeer').addEventListener('click', ()=>{
+  const name = document.getElementById('beerName').value.trim();
+  if(!name){ alert('Bitte Namen eingeben'); return; }
+  const bottlesPerCase = parseInt(document.getElementById('bottlesPerCase').value) || 0;
+  const unitVolume = document.getElementById('unitVolume').value.trim();
+  const defaultPricePerCase = parseFloat(document.getElementById('defaultPricePerCase').value) || null;
+  state.beers.push({ id: uid('beer'), name, bottlesPerCase, unitVolume, defaultPricePerCase });
+  document.getElementById('beerName').value=''; document.getElementById('defaultPricePerCase').value='';
+  saveState();
+});
+
+document.getElementById('addPerson').addEventListener('click', ()=>{
+  const name = document.getElementById('personName').value.trim();
+  if(!name){ alert('Bitte Namen eingeben'); return; }
+  state.persons.push({ id: uid('person'), name });
+  document.getElementById('personName').value='';
+  saveState();
+});
+
+document.getElementById('recordPurchase').addEventListener('click', ()=>{
+  const beerId = document.getElementById('purchaseBeer').value;
+  if(!beerId){ alert('Bitte Bier wählen'); return; }
+  const cases = Number(document.getElementById('purchaseCases').value) || 0;
+  const pricePerCase = Number(document.getElementById('purchasePrice').value) || null;
+  if(cases <= 0){ if(!confirm('Du erfasst 0 Kisten — wirklich?')) return; }
+  const date = document.getElementById('purchaseDate').value || new Date().toISOString().slice(0,10);
+  const personId = document.getElementById('chargeTo').value || null;
+
+  // if price not entered, attempt default from beer
+  const beer = state.beers.find(b=>b.id===beerId);
+  const finalPricePerCase = pricePerCase || beer.defaultPricePerCase || 0;
+
+  const purchase = {
+    id: uid('purchase'),
+    beerId, cases, pricePerCase: finalPricePerCase, date,
+    personId, paid: false
+  };
+  state.purchases.push(purchase);
+  // reset inputs
+  document.getElementById('purchaseCases').value = 1;
+  document.getElementById('purchasePrice').value = '';
+  document.getElementById('purchaseDate').value = '';
+  document.getElementById('chargeTo').value = '';
+  saveState();
+});
+
+document.getElementById('clearInputs').addEventListener('click', ()=>{
+  document.getElementById('purchaseCases').value = 1;
+  document.getElementById('purchasePrice').value = '';
+  document.getElementById('purchaseDate').value = '';
+  document.getElementById('chargeTo').value = '';
+});
+
+document.getElementById('exportCSV').addEventListener('click', ()=>{
+  // produce CSV of purchases
+  const header = ['Datum','Bier','Kisten','Preis pro Kiste','Person','Summe','Bezahlt'];
+  const rows = state.purchases.map(p=>{
+    const beer = state.beers.find(b=>b.id===p.beerId) || {};
+    const person = state.persons.find(x=>x.id===p.personId) || {};
+    const sum = (Number(p.cases||0) * Number(p.pricePerCase||0)).toFixed(2);
+    return [p.date, beer.name||'', p.cases, (Number(p.pricePerCase||0).toFixed(2)), person.name||'', sum, p.paid ? 'ja':'nein'];
+  });
+  const csv = [header, ...rows].map(r=>r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+  downloadBlob(csv, 'purchases.csv', 'text/csv;charset=utf-8;');
+});
+
+document.getElementById('exportJSON').addEventListener('click', ()=>{
+  const json = JSON.stringify(state, null, 2);
+  downloadBlob(json, 'bierbuch_backup.json', 'application/json');
+});
+
+document.getElementById('importFile').addEventListener('change', (ev)=>{
+  const f = ev.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try{
+      const imported = JSON.parse(e.target.result);
+      if(!confirm('Importiere Backup und überschreibe lokale Daten?')) return;
+      state = imported;
+      saveState();
+      alert('Import abgeschlossen');
+    }catch(err){ alert('Fehler beim Einlesen: ' + err.message); }
+  };
+  reader.readAsText(f);
+});
+
+document.getElementById('resetAll').addEventListener('click', ()=>{
+  if(confirm('Alle Daten löschen? (Dieser Schritt kann nicht rückgängig gemacht werden)')){
+    state = { beers: [], persons: [], purchases: [] };
+    saveState();
+  }
+});
+
+function downloadBlob(content, filename, mime){
+  const blob = new Blob([content], {type: mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 1000);
+}
+
+/* init with sample data if empty to help UX */
+function ensureSample(){
+  if(state.beers.length===0 && state.persons.length===0 && state.purchases.length===0){
+    state.beers.push({id:uid('beer'), name:'Pils 0.33', bottlesPerCase:20, unitVolume:'0.33', defaultPricePerCase:20});
+    state.beers.push({id:uid('beer'), name:'Helles 0.5', bottlesPerCase:20, unitVolume:'0.5', defaultPricePerCase:24});
+    state.persons.push({id:uid('person'), name:'Max'});
+    state.persons.push({id:uid('person'), name:'Lisa'});
+    saveState();
+  }
+}
+
+/* load */
+loadState();
+ensureSample();
+updateUI();
+</script>
+</body>
+</html>
